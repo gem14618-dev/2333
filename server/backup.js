@@ -1,0 +1,11 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { DatabaseSync } = require('node:sqlite');
+const src = process.argv[2] || process.env.DB_PATH || path.join(__dirname, 'data', 'proofmeter.db');
+const dst = process.argv[3] || ('proofmeter-' + new Date().toISOString().slice(0, 10) + '.db');
+const db = new DatabaseSync(src);
+db.exec('PRAGMA wal_checkpoint(FULL);');
+fs.mkdirSync(path.dirname(path.resolve(dst)), { recursive: true });
+fs.copyFileSync(src, dst);
+console.log('backup ->', path.resolve(dst));

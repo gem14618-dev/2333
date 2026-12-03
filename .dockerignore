@@ -1,0 +1,9 @@
+.git
+node_modules
+.env
+.env.*
+!.env.example
+server/data/*.db
+server/data/*.db-*
+server/data/orders.json
+*.log

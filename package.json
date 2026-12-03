@@ -1,0 +1,8 @@
+{
+  "name": "proofmeter",
+  "version": "2.0.0",
+  "private": true,
+  "description": "ProofMeter 商业化版本：AI 用量账本、对账与权益支付",
+  "scripts": { "start": "node server/server.js", "backup": "node server/backup.js" },
+  "engines": { "node": ">=24" }
+}

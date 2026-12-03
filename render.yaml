@@ -1,0 +1,29 @@
+# 免费部署：不需要信用卡，但实例会休眠，SQLite 存在 /tmp，重启/重新部署会清空
+# 要持久化，改用 render.paid.yaml（Starter + 磁盘）
+services:
+  - type: web
+    name: proofmeter
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install --omit=dev
+    startCommand: node server/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: SECURE_COOKIES
+        value: "1"
+      - key: FREE_LIMIT
+        value: "500"
+      - key: DB_PATH
+        value: /tmp/proofmeter.db
+      - key: WATCHA_BASE_URL
+        value: https://pay.watcha.cn
+      - key: WATCHA_API_KEY
+        sync: false
+      - key: WATCHA_ENTITLEMENT_ID
+        sync: false

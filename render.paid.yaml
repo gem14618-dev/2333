@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: proofmeter
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm install --omit=dev
+    startCommand: node server/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: SECURE_COOKIES
+        value: "1"
+      - key: FREE_LIMIT
+        value: "500"
+      - key: DB_PATH
+        value: /var/data/proofmeter.db
+      - key: WATCHA_BASE_URL
+        value: https://pay.watcha.cn
+      - key: WATCHA_API_KEY
+        sync: false
+      - key: WATCHA_ENTITLEMENT_ID
+        sync: false
+    disk:
+      name: proofmeter-data
+      mountPath: /var/data
+      sizeGB: 1
