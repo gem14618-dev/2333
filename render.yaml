@@ -19,6 +19,9 @@ services:
         value: "1"
       - key: FREE_LIMIT
         value: "500"
+      # 先让站点能启动；填好 Watcha Key 后改成 0
+      - key: ALLOW_UNCONFIGURED
+        value: "1"
       - key: DB_PATH
         value: /tmp/proofmeter.db
       - key: WATCHA_BASE_URL
