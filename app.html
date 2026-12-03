@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProofMeter · 可核验的 AI 用量账本</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .auth-mask{position:fixed;inset:0;z-index:300;background:#f4f6f8;display:flex;align-items:center;justify-content:center;padding:16px}
+  .auth-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:28px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(15,23,42,.12)}
+  .auth-card h1{font-size:22px;margin:0 0 4px}
+  .auth-card p.sub{color:#64748b;font-size:13px;margin:0 0 18px}
+  .auth-tabs{display:flex;gap:8px;margin-bottom:16px}
+  .auth-tabs button{flex:1;border:1px solid #e2e8f0;background:#fff;border-radius:9px;padding:8px;font-size:13px;font-weight:700;cursor:pointer;color:#64748b}
+  .auth-tabs button.on{background:#0f766e;border-color:#0f766e;color:#fff}
+  .auth-card .field{margin-bottom:10px}
+  .auth-msg{font-size:12px;color:#b91c1c;min-height:16px;margin:6px 0}
+  .top-user{display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b}
+  .hidden{display:none !important}
+  .entry .del{display:none}
+  .bill-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="wrap topbar-inner">
+  <div class="brand">
+    <img class="logo" src="assets/icon-64.png" width="34" height="34" alt="ProofMeter">
+    <div><div class="brand-name">ProofMeter <span>用量账本</span></div><div class="brand-sub">每一笔 token，都算得清</div></div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill" id="planPill">免费版</span>
+    <span class="top-user"><span id="userEmail"></span><button class="btn btn-ghost btn-sm" id="logoutBtn">退出</button></span>
+    <button class="btn btn-ghost btn-sm hidden" id="loginBtn">登录</button>
+  </div>
+</div></header>
+
+<main class="wrap hidden" id="appMain">
+  <section class="hero" style="padding:34px 0 20px">
+    <h1 style="font-size:34px">记一笔，<em>这笔账就赖不掉</em></h1>
+    <p class="hero-sub">服务端记账、逐笔哈希、按 Agent 分账。免费版每月 500 笔，专业版不限。</p>
+  </section>
+  <div class="grid">
+    <div class="col">
+      <section class="card">
+        <div class="card-head"><h2><span class="num">1</span>记一笔调用</h2><span class="muted" id="quotaHint">—</span></div>
+        <div class="form-row two">
+          <label>模型<select id="model"><option>DeepSeek-V3</option><option>GPT-4o mini</option><option>Qwen-Max</option><option>Claude Sonnet</option></select></label>
+          <label>调用方 / Agent<input id="caller" value="客服 Agent" autocomplete="off"></label>
+        </div>
+        <div class="form-row two">
+          <label>输入 tokens<input id="tin" type="number" min="0" step="1000" placeholder="1280000"></label>
+          <label>输出 tokens<input id="tout" type="number" min="0" step="1000" placeholder="460000"></label>
+        </div>
+        <label class="full">用途 / 备注<input id="note" placeholder="例如：售前咨询批量回复（第三批）" autocomplete="off"></label>
+        <div class="amount-bar"><div>本笔金额<strong id="previewAmount">¥0.00</strong></div><div class="muted small" id="previewTokens">0 tokens</div></div>
+        <button class="btn btn-primary btn-block" id="addBtn">记进账本</button>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>调用流水</h2><span class="muted" id="entryCount">0 笔</span></div>
+        <div id="timeline" class="timeline empty">还没有记录。</div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <div class="card-head"><h2>用量总览</h2><span class="pill" id="planPill2">免费版</span></div>
+        <div class="score-wrap">
+          <div class="ring" id="ring"><div class="ring-inner"><strong id="scoreNum">--</strong><span>账单可信度</span></div></div>
+          <div class="score-meta">
+            <div class="kv"><span>总 tokens</span><b id="statTokens">0</b></div>
+            <div class="kv"><span>应付金额</span><b id="statAmount">¥0.00</b></div>
+            <div class="kv"><span>调用笔数</span><b id="statCount">0</b></div>
+            <div class="kv"><span>本月额度</span><b id="statQuota">0 / 500</b></div>
+          </div>
+        </div>
+        <p class="score-hint" id="scoreHint">记账后这里会显示结算提醒。</p>
+        <div class="form-actions" style="margin-top:12px"><button class="btn btn-primary btn-block" id="upgradeBtn">升级专业版 · ¥10/月</button></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>对账单</h2><button class="btn btn-sm btn-ghost" id="copyBill">复制</button></div>
+        <pre class="statement" id="bill">还没有记录。</pre>
+        <div class="bill-actions"><button class="btn btn-ghost btn-sm" id="csvBtn">导出 CSV</button><button class="btn btn-ghost btn-sm" id="verifyBtn">校验完整性</button></div>
+        <div id="verifyResult" class="verify-result"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="auth-mask hidden" id="authMask">
+  <div class="auth-card">
+    <h1>ProofMeter</h1>
+    <p class="sub">登录后账本存在服务端，换设备也能看。</p>
+    <div class="auth-tabs"><button id="tabLogin" class="on">登录</button><button id="tabRegister">注册</button></div>
+    <form id="authForm">
+      <div class="field"><label>邮箱<input id="email" type="email" required autocomplete="email" placeholder="you@example.com"></label></div>
+      <div class="field"><label>密码<input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="至少 8 位"></label></div>
+      <div class="auth-msg" id="authMsg"></div>
+      <button class="btn btn-primary btn-block" id="submitBtn" type="submit">登录</button>
+    </form>
+  </div>
+</div>
+
+<footer class="footer wrap"><div><strong>ProofMeter</strong> · 个人版</div><div class="muted small">数据存在你自己的服务器 · <a href="legal/terms.html">服务条款</a> · <a href="legal/privacy.html">隐私政策</a> · <a href="legal/refund.html">退款政策</a></div></footer>
+
+<script src="js/app-pro.js"></script>
+</body>
+</html>
